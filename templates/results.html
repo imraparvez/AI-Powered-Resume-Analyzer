@@ -1,0 +1,413 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Dashboard — ResumeIQ{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{% set scores = analysis.scores %}
+{% set resume = analysis.resume_info %}
+{% set comp = analysis.comparison %}
+{% set suggestions = analysis.improvement_suggestions %}
+
+<section class="page-header-band dashboard-band">
+    <div class="container dashboard-header-flex">
+        <div>
+            <span class="badge-pill">Analysis Complete</span>
+            <h1>Resume Compatibility Dashboard</h1>
+            <p class="dashboard-subtitle">
+                Candidate: <strong>{{ resume.candidate_name }}</strong> &bull;
+                File: <strong>{{ analysis.filename }}</strong> &bull;
+                <span class="tier-badge tier-{{ scores.tier_color }}">{{ scores.score_tier }}</span>
+            </p>
+        </div>
+        <div class="dashboard-header-actions">
+            <a href="{{ url_for('upload_page') }}" class="btn btn-outline-light">New Analysis</a>
+            <a href="{{ url_for('download_report', analysis_id=analysis_id) }}" class="btn btn-primary">
+                Download PDF Report
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <!-- Top Score Summary & Circular Indicator -->
+        <div class="score-overview-grid">
+            <div class="panel-card score-ring-card">
+                <h2>Overall Match Score</h2>
+                <div class="circular-progress-wrap">
+                    <svg class="circular-progress" viewBox="0 0 140 140" aria-label="Overall match percentage {{ scores.overall_score }}%">
+                        <circle class="cp-track" cx="70" cy="70" r="58"></circle>
+                        <circle
+                            class="cp-fill cp-{{ scores.tier_color }}"
+                            cx="70"
+                            cy="70"
+                            r="58"
+                            data-score="{{ scores.overall_score }}"
+                        ></circle>
+                    </svg>
+                    <div class="cp-center">
+                        <span class="cp-value">{{ scores.overall_score }}%</span>
+                        <span class="cp-label">{{ scores.score_tier }}</span>
+                    </div>
+                </div>
+                <p class="coverage-caption">{{ scores.skills_coverage_text }}</p>
+            </div>
+
+            <div class="kpi-stack">
+                <div class="kpi-cards-grid">
+                    <div class="kpi-card">
+                        <span class="kpi-label">Matching Skills</span>
+                        <span class="kpi-value text-green">{{ scores.matching_skills_pct }}%</span>
+                        <div class="progress-track"><div class="progress-fill green" style="width: {{ scores.matching_skills_pct }}%;"></div></div>
+                        <span class="kpi-sub">{{ comp.matching_skills|length }} matched / {{ comp.missing_skills|length }} missing</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Keyword Match</span>
+                        <span class="kpi-value text-purple">{{ scores.keyword_match_pct }}%</span>
+                        <div class="progress-track"><div class="progress-fill purple" style="width: {{ scores.keyword_match_pct }}%;"></div></div>
+                        <span class="kpi-sub">{{ comp.matching_keywords|length }} of {{ (comp.matching_keywords|length + comp.missing_keywords|length) }} key job terms</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">TF-IDF Text Similarity</span>
+                        <span class="kpi-value text-blue">{{ scores.tfidf_similarity_pct }}%</span>
+                        <div class="progress-track"><div class="progress-fill" style="width: {{ scores.tfidf_similarity_pct }}%;"></div></div>
+                        <span class="kpi-sub">Cosine similarity across content</span>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="kpi-label">Additional Strengths</span>
+                        <span class="kpi-value">{{ comp.additional_skills|length }}</span>
+                        <div class="progress-track"><div class="progress-fill slate" style="width: 100%;"></div></div>
+                        <span class="kpi-sub">Extra skills beyond job post</span>
+                    </div>
+                </div>
+
+                <div class="transparency-box">
+                    <div>
+                        <strong>How Your Score Is Calculated:</strong>
+                        <span>
+                            {{ scores.weights.skills_weight }}% Matching Skills ({{ scores.matching_skills_pct }}%) +
+                            {{ scores.weights.keywords_weight }}% Keyword Coverage ({{ scores.keyword_match_pct }}%) +
+                            {{ scores.weights.tfidf_weight }}% TF-IDF Similarity ({{ scores.tfidf_similarity_pct }}%)
+                            = <strong>{{ scores.overall_score }}%</strong>
+                        </span>
+                    </div>
+                    <p class="disclaimer-text">{{ scores.disclaimer }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bar Chart & Category Breakdown -->
+        <div class="dashboard-two-col">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <h2>Skills Match by Category</h2>
+                    <span class="hint-tag">Chart.js Breakdown</span>
+                </div>
+                <div class="chart-container">
+                    <canvas id="skillsBarChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-header">
+                    <h2>Category Coverage Summary</h2>
+                </div>
+                <div class="category-bars-list">
+                    {% for cat in comp.category_breakdown %}
+                    {% set total_cat = cat.matched_count + cat.missing_count %}
+                    {% set cat_pct = ((cat.matched_count / total_cat) * 100)|round(0)|int if total_cat > 0 else 0 %}
+                    <div class="cat-progress-item">
+                        <div class="cat-progress-head">
+                            <strong>{{ cat.label }}</strong>
+                            <span>{{ cat.matched_count }} matched / {{ cat.missing_count }} missing</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill green" style="width: {{ cat_pct }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Skills Comparison Cards -->
+        <div class="section-block">
+            <h2 class="block-title">Skills Comparison</h2>
+            <div class="cards-grid cols-3">
+                <div class="panel-card border-top-green">
+                    <div class="card-badge-head">
+                        <h3>Matching Skills</h3>
+                        <span class="count-pill green">{{ comp.matching_skills|length }}</span>
+                    </div>
+                    {% if comp.matching_skills %}
+                        <div class="chip-group">
+                            {% for skill in comp.matching_skills %}
+                                <span class="chip chip-green">&#10003; {{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-note">No exact required skills matched yet.</p>
+                    {% endif %}
+                </div>
+
+                <div class="panel-card border-top-red">
+                    <div class="card-badge-head">
+                        <h3>Missing Skills</h3>
+                        <span class="count-pill red">{{ comp.missing_skills|length }}</span>
+                    </div>
+                    {% if comp.missing_skills %}
+                        <div class="chip-group">
+                            {% for skill in comp.missing_skills %}
+                                <span class="chip chip-red">&#10007; {{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-note text-green">All detected job skills are present in your resume!</p>
+                    {% endif %}
+                </div>
+
+                <div class="panel-card border-top-purple">
+                    <div class="card-badge-head">
+                        <h3>Additional Resume Skills</h3>
+                        <span class="count-pill purple">{{ comp.additional_skills|length }}</span>
+                    </div>
+                    {% if comp.additional_skills %}
+                        <div class="chip-group">
+                            {% for skill in comp.additional_skills %}
+                                <span class="chip chip-purple">+ {{ skill }}</span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-note">No extra skills detected beyond the job requirements.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Missing Skills Analysis: Skills You Should Improve -->
+        <div class="section-block">
+            <div class="panel-card improve-section-card">
+                <div class="panel-header">
+                    <div>
+                        <h2>Skills You Should Improve</h2>
+                        <p class="panel-sub">Missing technical skills, tools, qualifications, and beginner-friendly ways to learn them.</p>
+                    </div>
+                    <a href="{{ url_for('download_report', analysis_id=analysis_id) }}" class="btn btn-purple-soft btn-sm">Save as PDF</a>
+                </div>
+
+                <div class="missing-groups-grid">
+                    <div class="missing-mini-box">
+                        <h4>Missing Technical Skills</h4>
+                        {% if comp.missing_technical_skills %}
+                            <div class="chip-group">
+                                {% for item in comp.missing_technical_skills %}
+                                    <span class="chip chip-red">{{ item }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-note">None missing</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="missing-mini-box">
+                        <h4>Missing Tools &amp; Technologies</h4>
+                        {% if comp.missing_tools_technologies %}
+                            <div class="chip-group">
+                                {% for item in comp.missing_tools_technologies %}
+                                    <span class="chip chip-red">{{ item }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-note">None missing</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="missing-mini-box">
+                        <h4>Missing Concepts &amp; Soft Skills</h4>
+                        {% if comp.missing_concepts %}
+                            <div class="chip-group">
+                                {% for item in comp.missing_concepts %}
+                                    <span class="chip chip-red">{{ item }}</span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="empty-note">None missing</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if suggestions %}
+                <div class="suggestions-list">
+                    <h3>Beginner-Friendly Learning Suggestions</h3>
+                    {% for s in suggestions %}
+                    <div class="suggestion-item">
+                        <div class="suggestion-head">
+                            <strong>{{ s.skill }}</strong>
+                            <span class="priority-badge {% if s.priority == 'High' %}priority-high{% endif %}">{{ s.priority }}</span>
+                        </div>
+                        <p>{{ s.tip }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="success-banner">
+                    Excellent alignment! Your resume covers every required technical skill detected in this job description.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Keyword & Qualification Analysis -->
+        <div class="dashboard-two-col">
+            <div class="panel-card">
+                <h2>Keyword Analysis</h2>
+                <p class="panel-sub">Top terms extracted from the job description after removing stopwords.</p>
+                <div class="kw-block">
+                    <h4>Matching Keywords ({{ comp.matching_keywords|length }})</h4>
+                    <div class="chip-group">
+                        {% for kw in comp.matching_keywords %}
+                            <span class="chip chip-green">{{ kw }}</span>
+                        {% else %}
+                            <span class="empty-note">No matching keywords found.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="kw-block">
+                    <h4>Missing Keywords ({{ comp.missing_keywords|length }})</h4>
+                    <div class="chip-group">
+                        {% for kw in comp.missing_keywords %}
+                            <span class="chip chip-red">{{ kw }}</span>
+                        {% else %}
+                            <span class="empty-note">No missing keywords!</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <h2>Qualifications Comparison</h2>
+                <p class="panel-sub">Education &amp; experience requirements identified in the job description.</p>
+                <div class="kw-block">
+                    <h4>Matched Qualifications</h4>
+                    {% if comp.matched_qualifications %}
+                        <ul class="clean-list green-bullets">
+                            {% for q in comp.matched_qualifications %}
+                                <li>{{ q }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="empty-note">No explicit qualification lines matched directly.</p>
+                    {% endif %}
+                </div>
+                <div class="kw-block">
+                    <h4>Missing / Unclear Qualifications</h4>
+                    {% if comp.missing_qualifications %}
+                        <ul class="clean-list red-bullets">
+                            {% for q in comp.missing_qualifications %}
+                                <li>{{ q }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="empty-note">No missing qualification gaps detected.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Extracted Resume Details -->
+        <div class="section-block">
+            <h2 class="block-title">Extracted Resume Information</h2>
+            <div class="cards-grid cols-2">
+                <div class="panel-card">
+                    <h3>Candidate Profile</h3>
+                    <dl class="info-dl">
+                        <div><dt>Name</dt><dd>{{ resume.candidate_name }}</dd></div>
+                        <div><dt>Email</dt><dd>{{ resume.email }}</dd></div>
+                        <div><dt>Phone</dt><dd>{{ resume.phone }}</dd></div>
+                        <div><dt>Word Count</dt><dd>{{ resume.word_count }} words</dd></div>
+                    </dl>
+                    <h4 class="sub-heading">Summary</h4>
+                    <p class="muted-para">{{ resume.summary }}</p>
+                </div>
+
+                <div class="panel-card">
+                    <h3>Categorized Technical Skills</h3>
+                    <div class="cat-skills-stack">
+                        <div>
+                            <strong>Programming Languages:</strong>
+                            <span>{{ resume.programming_languages|join(', ') if resume.programming_languages else 'None detected' }}</span>
+                        </div>
+                        <div>
+                            <strong>Frameworks &amp; Libraries:</strong>
+                            <span>{{ resume.frameworks_libraries|join(', ') if resume.frameworks_libraries else 'None detected' }}</span>
+                        </div>
+                        <div>
+                            <strong>Databases, Tools &amp; Cloud:</strong>
+                            <span>{{ resume.databases_tools|join(', ') if resume.databases_tools else 'None detected' }}</span>
+                        </div>
+                        <div>
+                            <strong>Concepts &amp; Soft Skills:</strong>
+                            <span>{{ resume.concepts_methodologies|join(', ') if resume.concepts_methodologies else 'None detected' }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <h3>Education</h3>
+                    {% if resume.education %}
+                        <ul class="clean-list">
+                            {% for edu in resume.education %}
+                                <li>{{ edu }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="empty-note">No dedicated education entries detected.</p>
+                    {% endif %}
+
+                    <h3 class="mt-lg">Certifications</h3>
+                    {% if resume.certifications %}
+                        <ul class="clean-list">
+                            {% for cert in resume.certifications %}
+                                <li>{{ cert }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="empty-note">No certifications section detected.</p>
+                    {% endif %}
+                </div>
+
+                <div class="panel-card">
+                    <h3>Projects &amp; Work Experience</h3>
+                    <h4>Projects</h4>
+                    {% if resume.projects %}
+                        <ul class="clean-list">
+                            {% for proj in resume.projects %}
+                                <li>{{ proj }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="empty-note">No projects section detected.</p>
+                    {% endif %}
+
+                    <h4 class="mt-lg">Work Experience</h4>
+                    {% if resume.experience %}
+                        <ul class="clean-list">
+                            {% for exp in resume.experience %}
+                                <li>{{ exp }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="empty-note">No work experience section detected.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script id="chartDataPayload" type="application/json">{{ comp.category_breakdown | tojson }}</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}ResumeIQ — AI-Powered Resume Analyzer &amp; Job Matcher{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="container hero-grid">
+        <div class="hero-content">
+            <span class="badge-pill">Python + Flask + Scikit-learn NLP</span>
+            <h1>Optimize Your Resume for Your Dream Tech Role</h1>
+            <p class="hero-subtitle">
+                Upload your PDF resume, paste any job description, and get an instant, transparent compatibility breakdown—complete with matching skills, missing keywords, beginner-friendly learning tips, and a downloadable PDF report.
+            </p>
+            <div class="hero-actions">
+                <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-lg">
+                    Analyze Your Resume
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a href="#how-it-works" class="btn btn-outline-light btn-lg">How It Works</a>
+            </div>
+            <div class="hero-trust">
+                <span>&#10003; Instant PDF Parsing</span>
+                <span>&#10003; Transparent Scoring</span>
+                <span>&#10003; Zero Permanent Storage</span>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="preview-card">
+                <div class="preview-header">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                    <span class="preview-title">Live Match Preview</span>
+                </div>
+                <div class="preview-body">
+                    <div class="preview-score-row">
+                        <div class="mini-ring">
+                            <svg viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="42" class="ring-bg"></circle>
+                                <circle cx="50" cy="50" r="42" class="ring-fill" style="stroke-dasharray: 263.89; stroke-dashoffset: 47.5;"></circle>
+                            </svg>
+                            <div class="mini-ring-text">82%</div>
+                        </div>
+                        <div>
+                            <div class="preview-label">Python Developer Intern</div>
+                            <div class="preview-tier">Strong Match</div>
+                            <div class="preview-sub">8 of 9 required skills matched</div>
+                        </div>
+                    </div>
+                    <div class="preview-tags">
+                        <span class="chip chip-green">&#10003; Python</span>
+                        <span class="chip chip-green">&#10003; Flask</span>
+                        <span class="chip chip-green">&#10003; SQL</span>
+                        <span class="chip chip-green">&#10003; Git</span>
+                        <span class="chip chip-red">&#10007; REST APIs</span>
+                    </div>
+                    <div class="preview-bars">
+                        <div class="bar-row">
+                            <span>Skill Match</span>
+                            <div class="progress-track"><div class="progress-fill" style="width: 89%;"></div></div>
+                            <span>89%</span>
+                        </div>
+                        <div class="bar-row">
+                            <span>Keywords</span>
+                            <div class="progress-track"><div class="progress-fill purple" style="width: 78%;"></div></div>
+                            <span>78%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="how-it-works" class="section">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-eyebrow">Simple 3-Step Workflow</span>
+            <h2>From PDF Resume to Actionable Insights</h2>
+            <p>Built to help students and aspiring developers tailor their resumes clearly and transparently.</p>
+        </div>
+
+        <div class="cards-grid cols-3">
+            <article class="feature-card">
+                <div class="step-number">01</div>
+                <h3>Upload PDF Resume</h3>
+                <p>Drag and drop your PDF resume. We validate file headers, extract text with PyMuPDF, and immediately remove the temporary file.</p>
+            </article>
+            <article class="feature-card">
+                <div class="step-number">02</div>
+                <h3>Paste Job Description</h3>
+                <p>Add any target role or load our built-in Python Developer Internship sample to identify required skills and qualifications.</p>
+            </article>
+            <article class="feature-card">
+                <div class="step-number">03</div>
+                <h3>Review Dashboard &amp; PDF Report</h3>
+                <p>Explore circular match meters, skill gap charts, beginner learning roadmaps, and download a 9-section PDF analysis report.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="container">
+        <div class="section-header">
+            <span class="section-eyebrow">Under the Hood</span>
+            <h2>How Our NLP Analysis Works</h2>
+            <p>Every percentage is backed by explainable Python logic—no black-box claims.</p>
+        </div>
+
+        <div class="cards-grid cols-2">
+            <div class="info-card">
+                <h3>Exact Skill Boundary Detection</h3>
+                <p>
+                    Our curated technical skills dictionary uses strict boundary matching and alias normalization so languages like <strong>Java</strong> never falsely match <strong>JavaScript</strong>, and <strong>C</strong> never falsely matches <strong>CSS</strong>.
+                </p>
+            </div>
+            <div class="info-card">
+                <h3>TF-IDF Cosine Similarity</h3>
+                <p>
+                    After lowercasing, tokenization, and stopword removal with NLTK, Scikit-learn computes TF-IDF vector cosine similarity to measure overall topic alignment between your resume and the job post.
+                </p>
+            </div>
+            <div class="info-card">
+                <h3>Transparent Compatibility Formula</h3>
+                <p>
+                    Your overall match percentage combines <strong>55% Required Skills Match</strong>, <strong>25% Keyword Coverage</strong>, and <strong>20% TF-IDF Content Similarity</strong>, clearly broken down on your dashboard.
+                </p>
+            </div>
+            <div class="info-card">
+                <h3>Actionable Skill Gap Coaching</h3>
+                <p>
+                    Missing skills are grouped into technical skills, tools, qualifications, and keywords—each paired with practical beginner tips and mini-project ideas to close the gap.
+                </p>
+            </div>
+        </div>
+
+        <div class="cta-banner">
+            <div>
+                <h3>Ready to test your resume?</h3>
+                <p>Upload your PDF or try our two built-in sample resumes in seconds.</p>
+            </div>
+            <a href="{{ url_for('upload_page') }}" class="btn btn-primary btn-lg">Launch Analyzer</a>
+        </div>
+    </div>
+</section>
+{% endblock %}

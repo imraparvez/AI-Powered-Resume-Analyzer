@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}Analyze Resume — ResumeIQ{% endblock %}
+
+{% block content %}
+<section class="page-header-band">
+    <div class="container">
+        <span class="badge-pill">Step 1 &amp; 2</span>
+        <h1>Upload Resume &amp; Target Job Description</h1>
+        <p>Upload your PDF resume (max {{ max_size_mb }} MB) and paste a job description to run our NLP matching analysis.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <form id="analysisForm" action="{{ url_for('submit_job') }}" method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="draft_id" id="draftIdInput" value="">
+            <input type="hidden" name="sample_resume" id="sampleResumeInput" value="">
+
+            <div class="analyzer-grid">
+                <!-- Left Column: Resume Upload -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h2>1. Resume Upload (PDF)</h2>
+                        <span class="hint-tag">Temporary processing only</span>
+                    </div>
+
+                    <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload PDF resume">
+                        <input type="file" id="resumeFileInput" name="resume" accept=".pdf,application/pdf" hidden>
+                        <div class="drop-icon" aria-hidden="true">
+                            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="17 8 12 3 7 8"></polyline>
+                                <line x1="12" y1="3" x2="12" y2="15"></line>
+                            </svg>
+                        </div>
+                        <p class="drop-title">Drag &amp; drop your PDF resume here</p>
+                        <p class="drop-subtitle">or <span class="browse-link">click to browse files</span> (PDF only, max {{ max_size_mb }} MB)</p>
+                    </div>
+
+                    <div id="uploadError" class="inline-alert inline-alert-error hidden" role="alert"></div>
+
+                    <div id="fileStatusCard" class="file-status-card hidden">
+                        <div class="file-status-top">
+                            <div>
+                                <div id="selectedFileName" class="file-name">resume.pdf</div>
+                                <div id="selectedFileMeta" class="file-meta">Extracting text...</div>
+                            </div>
+                            <button type="button" id="clearFileBtn" class="btn-icon-remove" title="Remove file">&times;</button>
+                        </div>
+                        <div id="extractPreviewBox" class="extract-preview hidden">
+                            <div class="preview-pills-row">
+                                <span class="mini-stat">Candidate: <strong id="previewName">-</strong></span>
+                                <span class="mini-stat">Skills found: <strong id="previewSkillCount">0</strong></span>
+                            </div>
+                            <div id="previewSkillsList" class="chip-group"></div>
+                            <details class="snippet-details">
+                                <summary>Preview extracted PDF text</summary>
+                                <pre id="previewSnippet" class="snippet-box"></pre>
+                            </details>
+                        </div>
+                    </div>
+
+                    <div class="sample-divider">
+                        <span>Or test immediately with built-in samples</span>
+                    </div>
+
+                    <div class="sample-actions-box">
+                        <div class="sample-buttons-row">
+                            <button type="button" class="btn btn-outline btn-sm sample-resume-btn" data-sample="strong" data-label="Sample Resume 1: Strong Python Intern Match (PDF)">
+                                Use Sample 1 (Strong Match)
+                            </button>
+                            <button type="button" class="btn btn-outline btn-sm sample-resume-btn" data-sample="beginner" data-label="Sample Resume 2: Missing Skills Match (PDF)">
+                                Use Sample 2 (Missing Skills)
+                            </button>
+                        </div>
+                        <div class="sample-downloads">
+                            Download sample PDFs to test drag-and-drop:
+                            <a href="{{ url_for('download_sample_resume', sample_key='strong') }}">Sample 1 PDF</a> &bull;
+                            <a href="{{ url_for('download_sample_resume', sample_key='beginner') }}">Sample 2 PDF</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Job Description -->
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <h2>2. Job Description</h2>
+                        <div class="panel-header-actions">
+                            <button type="button" id="loadSampleJdBtn" class="btn btn-purple-soft btn-sm">
+                                Load Sample Job Description
+                            </button>
+                            <button type="button" id="clearJdBtn" class="btn btn-ghost btn-sm">Clear</button>
+                        </div>
+                    </div>
+
+                    <label for="jobDescription" class="sr-only">Paste Job Description</label>
+                    <textarea
+                        id="jobDescription"
+                        name="job_description"
+                        class="jd-textarea"
+                        rows="15"
+                        placeholder="Paste the full job description here (role summary, required skills, tools, qualifications)..."
+                        required
+                    ></textarea>
+
+                    <div class="jd-footer">
+                        <span id="jdCharCount" class="char-counter">0 characters &bull; 0 words</span>
+                        <span class="hint-text">Tip: Include required technical skills for the most accurate breakdown.</span>
+                    </div>
+
+                    <div class="submit-row">
+                        <button type="submit" id="analyzeSubmitBtn" class="btn btn-primary btn-lg btn-block">
+                            <span id="submitBtnText">Analyze Resume &amp; Calculate Match</span>
+                            <span id="submitSpinner" class="spinner hidden" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<script id="sampleJdTemplate" type="application/json">{{ sample_jd | tojson }}</script>
+{% endblock %}

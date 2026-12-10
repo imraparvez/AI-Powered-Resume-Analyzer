@@ -1,0 +1,18 @@
+Python Developer Intern
+
+About the Role:
+We are looking for a motivated Python Developer Intern to join our backend and web engineering team. You will help build reliable web applications, create RESTful APIs, and work with relational databases while collaborating with senior engineers.
+
+Required Skills & Technologies:
+- Strong foundation in Python programming and Object-Oriented Programming (OOP)
+- Experience building web applications using Flask
+- Proficiency in SQL and relational databases (SQLite or PostgreSQL)
+- Familiarity with HTML, CSS, and JavaScript for frontend integration
+- Understanding of REST APIs and JSON data exchange
+- Experience with Git and GitHub for version control
+- Strong problem-solving, debugging, and communication skills
+
+Preferred Qualifications:
+- Currently pursuing a Bachelor's degree in Computer Science, Information Technology, or a related field
+- Exposure to Pandas, unit testing (pytest), or Docker is a plus
+- Academic or personal projects demonstrating backend and web development skills
